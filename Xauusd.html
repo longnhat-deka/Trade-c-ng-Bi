@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAU/USD Pro Trading Terminal</title>
+    <style>
+        :root {
+            --bg-color: #0b0e11;
+            --panel-bg: #181a20;
+            --text-main: #EAECEF;
+            --text-muted: #848E9C;
+            --bullish: #0ECB81;
+            --bearish: #F6465D;
+            --gold: #FCD535;
+            --border-color: #2B3139;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background-color: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .update-btn {
+            background-color: var(--gold);
+            color: #181a20;
+            border: none;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .update-btn:hover { background-color: #e5c02a; }
+
+        /* Dashboard Layout */
+        .dashboard {
+            display: flex;
+            flex: 1;
+            gap: 15px;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        /* Left Panel: Chart & Price */
+        .main-panel {
+            flex: 7;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .price-ticker {
+            background-color: var(--panel-bg);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border-color);
+        }
+
+        .ticker-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ticker-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .price-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        .chart-container {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Right Panel: News */
+        .side-panel {
+            flex: 3;
+            background-color: var(--panel-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            min-width: 350px;
+        }
+
+        .panel-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .news-list {
+            padding: 15px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .news-item {
+            background-color: #1e2329;
+            border-left: 3px solid var(--gold);
+            margin-bottom: 12px;
+            padding: 12px;
+            border-radius: 4px;
+            transition: transform 0.2s;
+        }
+
+        .news-item:hover { transform: translateX(5px); }
+        .news-time { font-size: 0.8rem; color: var(--gold); font-weight: bold; margin-bottom: 4px; }
+        .news-title { font-size: 1rem; font-weight: 500; margin-bottom: 8px; line-height: 1.4; }
+        .news-data {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            background-color: #181a20;
+            padding: 6px;
+            border-radius: 4px;
+        }
+        .data-actual { color: var(--text-main); font-weight: 600; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: #474D57; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>XAU/USD Pro Terminal</h1>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="lastUpdate" style="font-size: 0.8rem; color: var(--text-muted);">Đang kết nối API...</span>
+            <button class="update-btn" onclick="updateDashboard()">Làm mới dữ liệu</button>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <div class="main-panel">
+            <div class="price-ticker">
+                <div class="ticker-info">
+                    <span class="ticker-title">Giá Vàng Thế Giới (API Thực)</span>
+                    <span class="price-display" id="goldPrice">Đang tải...</span>
+                </div>
+                <div class="ticker-info" style="align-items: flex-end;">
+                    <span class="ticker-title">Cặp giao dịch</span>
+                    <span style="font-size: 1.2rem; font-weight: 600; color: var(--text-main);">XAU/USD</span>
+                </div>
+            </div>
+
+            <div class="chart-container" id="tv_chart_container">
+                <div class="tradingview-widget-container" style="height:100%;width:100%">
+                    <div id="tradingview_xauusd" style="height:100%;width:100%"></div>
+                    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+                    <script type="text/javascript">
+                    new TradingView.widget(
+                    {
+                        "autosize": true,
+                        "symbol": "OANDA:XAUUSD",
+                        "interval": "15",
+                        "timezone": "Asia/Ho_Chi_Minh",
+                        "theme": "dark",
+                        "style": "1",
+                        "locale": "vi_VN",
+                        "enable_publishing": false,
+                        "backgroundColor": "#181a20",
+                        "gridColor": "#2B3139",
+                        "hide_top_toolbar": false,
+                        "hide_legend": false,
+                        "save_image": false,
+                        "container_id": "tradingview_xauusd",
+                        "toolbar_bg": "#181a20"
+                    }
+                    );
+                    </script>
+                </div>
+                </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-header">Lịch Kinh Tế Lõi (USD)</div>
+            <div class="news-list" id="newsContainer">
+                <div style="text-align: center; color: var(--text-muted); padding: 20px;">
+                    Đang quét dữ liệu NFP, CPI, FOMC...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ----------------------------------------------------
+        // 1. KẾT NỐI API GIÁ VÀNG
+        // ----------------------------------------------------
+        async function fetchGoldPrice() {
+            const apiKey = "goldapi-eac23eb08f6a90adf20d4dec86374b55-io";
+            try {
+                const response = await fetch('https://www.goldapi.io/api/XAU/USD', {
+                    method: 'GET',
+                    headers: {
+                        "x-access-token": apiKey,
+                        "Content-Type": "application/json"
+                    }
+                });
+
+                if (!response.ok) throw new Error("Lỗi API");
+                
+                const data = await response.json();
+                const price = data.price.toFixed(2);
+                
+                const priceElement = document.getElementById('goldPrice');
+                const oldPriceText = priceElement.innerText.replace('$', '');
+                const oldPrice = parseFloat(oldPriceText) || price;
+                
+                priceElement.innerText = `$${price}`;
+                
+                if (price > oldPrice) {
+                    priceElement.style.color = 'var(--bullish)';
+                } else if (price < oldPrice) {
+                    priceElement.style.color = 'var(--bearish)';
+                } else {
+                    priceElement.style.color = 'var(--text-main)';
+                }
+                
+                const now = new Date();
+                document.getElementById('lastUpdate').innerText = `Cập nhật: ${now.toLocaleTimeString('vi-VN')}`;
+            } catch (error) {
+                console.error(error);
+                document.getElementById('goldPrice').innerText = "Lỗi API";
+                document.getElementById('goldPrice').style.color = 'var(--text-muted)';
+            }
+        }
+
+        // ----------------------------------------------------
+        // 2. KẾT NỐI API TIN TỨC KINH TẾ (FINNHUB)
+        // ----------------------------------------------------
+        async function fetchEconomicNews() {
+            const apiKey = "d8ckse9r01qidic8ei10d8ckse9r01qidic8ei1g";
+            try {
+                const today = new Date();
+                const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+                
+                const fromDate = lastWeek.toISOString().split('T')[0];
+                const toDate = nextWeek.toISOString().split('T')[0];
+                
+                const url = `https://finnhub.io/api/v1/calendar/economic?from=${fromDate}&to=${toDate}&token=${apiKey}`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Lỗi API");
+                
+                const data = await response.json();
+                const rawNewsData = data.economicCalendar || [];
+
+                const filteredNews = rawNewsData.filter(news => {
+                    if (news.country !== 'US') return false; 
+                    const titleLower = (news.event || "").toLowerCase();
+                    return titleLower.includes("nonfarm") || 
+                           titleLower.includes("nfp") || 
+                           titleLower.includes("cpi") || 
+                           titleLower.includes("consumer price") || 
+                           titleLower.includes("fomc") || 
+                           titleLower.includes("fed") ||
+                           titleLower.includes("interest rate");
+                });
+
+                const container = document.getElementById('newsContainer');
+                container.innerHTML = ""; 
+
+                if (filteredNews.length === 0) {
+                    container.innerHTML = "<div style='color: var(--text-muted); text-align: center; padding: 20px;'>Không có tin tức trọng điểm trong tuần này.</div>";
+                    return;
+                }
+
+                filteredNews.forEach(news => {
+                    const newsItem = document.createElement('div');
+                    newsItem.className = 'news-item';
+                    
+                    const dateObj = new Date(news.time);
+                    const timeString = dateObj.toLocaleString('vi-VN', { 
+                        weekday: 'short', month: 'numeric', day: 'numeric', 
+                        hour: '2-digit', minute: '2-digit' 
+                    });
+                    
+                    // Logic màu sắc cho kết quả thực tế
+                    let actualColor = "var(--text-main)";
+                    if (news.actual !== null && news.estimate !== null) {
+                        if (news.actual > news.estimate) actualColor = "var(--bullish)";
+                        if (news.actual < news.estimate) actualColor = "var(--bearish)";
+                    }
+
+                    newsItem.innerHTML = `
+                        <div class="news-time">${timeString}</div>
+                        <div class="news-title">${news.event}</div>
+                        <div class="news-data">
+                            <span>Dự báo: <strong>${news.estimate !== null ? news.estimate : '-'}</strong></span>
+                            <span>Thực tế: <strong class="data-actual" style="color: ${actualColor};">${news.actual !== null ? news.actual : 'Đang chờ'}</strong></span>
+                        </div>
+                    `;
+                    container.appendChild(newsItem);
+                });
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById('newsContainer').innerHTML = "<div style='color: var(--bearish); padding: 20px;'>Lỗi kết nối API Finnhub.</div>";
+            }
+        }
+
+        // ----------------------------------------------------
+        // 3. KHỞI CHẠY HỆ THỐNG
+        // ----------------------------------------------------
+        function updateDashboard() {
+            fetchGoldPrice();
+            fetchEconomicNews();
+        }
+
+        window.onload = updateDashboard;
+        setInterval(fetchGoldPrice, 60000); // Tự động lấy giá vàng mỗi 1 phút
+    </script>
+</body>
+</html>
